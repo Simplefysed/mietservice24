@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { User, Mail, Phone, Calendar, Clock, Send } from 'lucide-react'
+import { User, Mail, Phone, MapPin, Calendar, Clock, Send } from 'lucide-react'
 import { CreateBookingData } from '@/lib/supabase'
 
 interface BookingFormProps {
@@ -25,6 +25,7 @@ export default function BookingForm({
     customer_name: '',
     customer_email: '',
     customer_phone: '',
+    location: '',
     start_time: '08:00',
     end_time: '17:00'
   })
@@ -64,6 +65,7 @@ export default function BookingForm({
         customer_name: formData.customer_name,
         customer_email: formData.customer_email,
         customer_phone: formData.customer_phone,
+        location: formData.location,
         start_date: formatDateForAPI(selectedStartDate),
         end_date: formatDateForAPI(selectedEndDate),
         start_time: formData.start_time,
@@ -79,6 +81,7 @@ export default function BookingForm({
         customer_name: '',
         customer_email: '',
         customer_phone: '',
+        location: '',
         start_time: '08:00',
         end_time: '17:00'
       })
@@ -119,6 +122,7 @@ export default function BookingForm({
       formData.customer_name.trim() &&
       formData.customer_email.trim() &&
       formData.customer_phone.trim() &&
+      formData.location.trim() &&
       selectedStartDate &&
       selectedEndDate
     )
@@ -198,6 +202,24 @@ export default function BookingForm({
             required
             className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
             placeholder="+49 123 456789"
+          />
+        </div>
+
+        {/* Location */}
+        <div>
+          <label htmlFor="location" className="block text-sm font-medium text-secondary-700 mb-2">
+            <MapPin className="inline h-4 w-4 mr-1" />
+            Einsatzort *
+          </label>
+          <input
+            type="text"
+            id="location"
+            name="location"
+            value={formData.location}
+            onChange={handleInputChange}
+            required
+            className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+            placeholder="z.B. 14547 Fichtenwalde"
           />
         </div>
 

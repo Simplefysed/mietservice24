@@ -8,6 +8,7 @@ export default function Contact() {
     name: '',
     email: '',
     phone: '',
+    location: '',
     service: '',
     startDate: '',
     endDate: '',
@@ -22,19 +23,53 @@ export default function Contact() {
     }))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Hier würde normalerweise die Formular-Übermittlung stattfinden
-    alert('Vielen Dank für Ihre Anfrage! Wir melden uns schnellstmöglich bei Ihnen.')
-    setFormData({
-      name: '',
-      email: '',
-      phone: '',
-      service: '',
-      startDate: '',
-      endDate: '',
-      message: ''
-    })
+    setIsSubmitting(true)
+    setSubmitStatus('idle')
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact: {
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone,
+            location: formData.location,
+            service: formData.service,
+            start_date: formData.startDate,
+            end_date: formData.endDate,
+            message: formData.message,
+          }
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`)
+      }
+
+      setSubmitStatus('success')
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        location: '',
+        service: '',
+        startDate: '',
+        endDate: '',
+        message: ''
+      })
+    } catch (error) {
+      console.error('Contact form error:', error)
+      setSubmitStatus('error')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -76,7 +111,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h4 className="font-semibold text-secondary-900">E-Mail</h4>
-                  <p className="text-secondary-600">info@lueckmietservice24.de</p>
+                  <p className="text-secondary-600">info@mietservice24.com</p>
                   <p className="text-sm text-secondary-500">Wir antworten innerhalb von 24h</p>
                 </div>
               </div>
@@ -186,6 +221,25 @@ export default function Contact() {
               </div>
 
               <div>
+                <label htmlFor="location" className="block text-sm font-medium text-secondary-700 mb-2">
+                  Einsatzort *
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-secondary-400" />
+                  <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    required
+                    value={formData.location}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                    placeholder="z.B. 14547 Fichtenwalde"
+                  />
+                </div>
+              </div>
+
+              <div>
                 <label htmlFor="service" className="block text-sm font-medium text-secondary-700 mb-2">
                   Gewünschter Service *
                 </label>
@@ -252,12 +306,34 @@ export default function Contact() {
                 ></textarea>
               </div>
 
+              {submitStatus === 'success' && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <p className="text-green-700 text-sm font-medium">Vielen Dank für Ihre Anfrage! Wir melden uns schnellstmöglich bei Ihnen.</p>
+                </div>
+              )}
+
+              {submitStatus === 'error' && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <p className="text-red-700 text-sm font-medium">Fehler beim Senden. Bitte versuchen Sie es erneut oder kontaktieren Sie uns telefonisch.</p>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full btn-primary flex items-center justify-center"
+                disabled={isSubmitting}
+                className="w-full btn-primary flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Send className="mr-2 h-5 w-5" />
-                Anfrage senden
+                {isSubmitting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                    Wird gesendet...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-5 w-5" />
+                    Anfrage senden
+                  </>
+                )}
               </button>
 
               <p className="text-xs text-secondary-500 text-center">

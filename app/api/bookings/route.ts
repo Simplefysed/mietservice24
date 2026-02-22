@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase, supabaseAdmin, CreateBookingData } from '@/lib/supabase'
+import { sendNewBookingAdminEmail, sendBookingReceivedEmail } from '@/lib/email'
 import { v4 as uuidv4 } from 'uuid'
 
 // Convert German date format (DD-MM-YYYY) to ISO format (YYYY-MM-DD)
@@ -162,44 +163,25 @@ export async function POST(request: NextRequest) {
       }, { status: 500 })
     }
 
-    // Send notification to Make.com webhook
-    const webhookUrl = 'https://hook.eu2.make.com/6s1hua9hf319q2wim3bforg9mystuyw2'
-    
-    // Get the base URL - works for both local development and Vercel deployment
+    // Send notification email to admin via Resend
     const protocol = request.headers.get('x-forwarded-proto') || 'http'
     const host = request.headers.get('host') || 'localhost:3001'
     const baseUrl = `${protocol}://${host}`
 
     try {
-      await fetch(webhookUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          type: 'new_booking',
-          booking: {
-            id: data.id,
-            service_id: data.service_id,
-            service_name: getServiceName(data.service_id),
-            customer_name: data.customer_name,
-            customer_email: data.customer_email,
-            customer_phone: data.customer_phone,
-            start_date: data.start_date,
-            end_date: data.end_date,
-            start_time: data.start_time,
-            end_time: data.end_time,
-            booking_token: data.booking_token,
-            confirm_url: `${baseUrl}/api/admin/confirm/${data.booking_token}`,
-            cancel_url: `${baseUrl}/api/admin/cancel/${data.booking_token}`,
-            created_at: data.created_at
-          }
-        })
-      })
-      console.log('Webhook sent successfully')
-    } catch (webhookError) {
-      console.error('Webhook error:', webhookError)
-      // Don't fail the booking if webhook fails
+      await sendNewBookingAdminEmail(data, baseUrl)
+      console.log('Admin notification email sent successfully')
+    } catch (emailError) {
+      console.error('Email send error:', emailError)
+      // Don't fail the booking if email fails
+    }
+
+    try {
+      await sendBookingReceivedEmail(data)
+      console.log('Customer confirmation email sent')
+    } catch (emailError) {
+      console.error('Customer confirmation email error:', emailError)
+      // Don't fail the booking if email fails
     }
 
     return NextResponse.json({ 
@@ -217,13 +199,3 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Helper function to get service display name
-function getServiceName(serviceId: string): string {
-  const serviceNames: { [key: string]: string } = {
-    'lkw-mit-kran-und-kipper': 'LKW mit Kran und Kipper',
-    'hebebuehnen': 'Hebebühnen',
-    'grabenfraesen': 'Grabenfräsen',
-    'haecksler': 'Häcksler'
-  }
-  return serviceNames[serviceId] || serviceId
-}

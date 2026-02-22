@@ -29,7 +29,7 @@ export default function Header() {
               </div>
               <div className="flex items-center space-x-1">
                 <Mail className="h-4 w-4" />
-                <span>info@lueckmietservice24.de</span>
+                <span>info@mietservice24.com</span>
               </div>
             </div>
             <div className="hidden sm:block">

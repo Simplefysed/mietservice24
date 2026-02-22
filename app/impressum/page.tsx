@@ -37,7 +37,7 @@ export default function Impressum() {
                 <p>Berliner Allee 63</p>
                 <p>14547 Beelitz/OT. Fichtenwalde</p>
                 <p>Telefon: +49 (0) 33206 21 935</p>
-                <p>E-Mail: info@lueckmietservice24.de</p>
+                <p>E-Mail: info@mietservice24.com</p>
               </div>
             </section>
 

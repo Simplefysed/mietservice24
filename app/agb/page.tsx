@@ -171,7 +171,7 @@ export default function AGB() {
               <h2 className="text-xl font-semibold text-gray-800 mb-3">§ 10 Datenschutz</h2>
               <p className="text-gray-600 leading-relaxed">
                 Die Verarbeitung personenbezogener Daten erfolgt gemäß unserer Datenschutzerklärung, die unter 
-                www.lueck-mietservice24.de/datenschutz einsehbar ist.
+                www.mietservice24.com/datenschutz einsehbar ist.
               </p>
             </section>
 

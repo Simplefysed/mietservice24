@@ -33,6 +33,7 @@ export interface CreateBookingData {
   customer_name: string
   customer_email: string
   customer_phone: string
+  location: string
   start_date: string
   end_date: string
   start_time: string
