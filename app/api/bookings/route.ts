@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
     // Send notification email to admin via Resend
     const protocol = request.headers.get('x-forwarded-proto') || 'http'
     const host = request.headers.get('host') || 'localhost:3001'
-    const baseUrl = `${protocol}://${host}`
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`
 
     try {
       await sendNewBookingAdminEmail(data, baseUrl)
