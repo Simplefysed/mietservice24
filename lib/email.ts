@@ -20,7 +20,7 @@ function getServiceName(serviceId: string): string {
   return serviceNames[serviceId] || serviceId
 }
 
-// Contact form → email to admin
+// Contact form → email to admin with confirm/cancel links
 export async function sendContactInquiryEmail(contact: {
   name: string
   email: string
@@ -30,7 +30,11 @@ export async function sendContactInquiryEmail(contact: {
   start_date: string
   end_date: string
   message: string
-}) {
+  contact_token: string
+}, baseUrl: string) {
+  const confirmUrl = `${baseUrl}/api/admin/contact/confirm/${contact.contact_token}`
+  const cancelUrl = `${baseUrl}/api/admin/contact/cancel/${contact.contact_token}`
+
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,
     to: ADMIN_EMAIL,
@@ -56,8 +60,12 @@ export async function sendContactInquiryEmail(contact: {
               <p style="margin: 8px 0 0; white-space: pre-wrap;">${contact.message}</p>
             </div>
           ` : ''}
-          <p style="margin-top: 24px; font-size: 12px; color: #6b7280;">
-            Sie können direkt auf diese E-Mail antworten, um ${contact.name} zu kontaktieren.
+          <div style="margin-top: 24px; display: flex; gap: 12px;">
+            <a href="${confirmUrl}" style="display: inline-block; background: #16a34a; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold;">Bestätigen</a>
+            <a href="${cancelUrl}" style="display: inline-block; background: #dc2626; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-left: 12px;">Ablehnen</a>
+          </div>
+          <p style="margin-top: 16px; font-size: 12px; color: #6b7280;">
+            Sie können auch direkt auf diese E-Mail antworten, um ${contact.name} zu kontaktieren.
           </p>
         </div>
       </div>
@@ -284,6 +292,93 @@ export async function sendBookingReceivedEmail(booking: {
 
   if (error) {
     console.error('Resend error (booking received):', error)
+    throw error
+  }
+  return data
+}
+
+// Contact confirmed → email to customer
+export async function sendContactConfirmedEmail(contact: {
+  name: string
+  email: string
+  location: string
+  service: string
+  start_date: string
+  end_date: string
+}) {
+  const serviceName = contact.service ? getServiceName(contact.service) : null
+
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: contact.email,
+    subject: `Ihre Anfrage wurde bestätigt${serviceName ? `: ${serviceName}` : ''}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: #16a34a; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 20px;">Anfrage bestätigt</h1>
+        </div>
+        <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
+          <p>Hallo ${contact.name},</p>
+          <p>Ihre Kontaktanfrage wurde bestätigt. Wir werden uns in Kürze bei Ihnen melden.</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Einsatzort:</td><td style="padding: 8px 0;">${contact.location}</td></tr>` : ''}
+            ${serviceName ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Service:</td><td style="padding: 8px 0;">${serviceName}</td></tr>` : ''}
+            ${contact.start_date ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Zeitraum:</td><td style="padding: 8px 0;">${contact.start_date}${contact.end_date ? ' bis ' + contact.end_date : ''}</td></tr>` : ''}
+          </table>
+          <p style="margin-top: 16px;">Bei Fragen erreichen Sie uns unter:</p>
+          <ul style="padding-left: 20px;">
+            <li>Telefon: +49 (0) 33206 21 935</li>
+            <li>E-Mail: <a href="mailto:info@mietservice24.com">info@mietservice24.com</a></li>
+          </ul>
+          <p>Mit freundlichen Grüßen,<br><strong>Lück Mietservice 24</strong></p>
+        </div>
+      </div>
+    `,
+  })
+
+  if (error) {
+    console.error('Resend error (contact confirmed):', error)
+    throw error
+  }
+  return data
+}
+
+// Contact cancelled → email to customer
+export async function sendContactCancelledEmail(contact: {
+  name: string
+  email: string
+  service: string
+  location: string
+  start_date: string
+  end_date: string
+}) {
+  const serviceName = contact.service ? getServiceName(contact.service) : null
+
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: contact.email,
+    subject: `Ihre Anfrage wurde abgelehnt${serviceName ? `: ${serviceName}` : ''}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div style="background: #dc2626; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
+          <h1 style="margin: 0; font-size: 20px;">Anfrage abgelehnt</h1>
+        </div>
+        <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
+          <p>Hallo ${contact.name},</p>
+          <p>Ihre Kontaktanfrage${serviceName ? ` für <strong>${serviceName}</strong>` : ''}${contact.location ? ` am Einsatzort ${contact.location}` : ''} wurde leider abgelehnt.</p>
+          <p>Falls Sie Fragen haben oder eine neue Anfrage stellen möchten, kontaktieren Sie uns gerne:</p>
+          <ul style="padding-left: 20px;">
+            <li>Telefon: +49 (0) 33206 21 935</li>
+            <li>E-Mail: <a href="mailto:info@mietservice24.com">info@mietservice24.com</a></li>
+          </ul>
+          <p>Mit freundlichen Grüßen,<br><strong>Lück Mietservice 24</strong></p>
+        </div>
+      </div>
+    `,
+  })
+
+  if (error) {
+    console.error('Resend error (contact cancelled):', error)
     throw error
   }
   return data

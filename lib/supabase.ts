@@ -39,3 +39,19 @@ export interface CreateBookingData {
   start_time: string
   end_time: string
 }
+
+export interface ContactInquiry {
+  id: string
+  name: string
+  email: string
+  phone: string
+  location: string
+  service: string
+  start_date: string
+  end_date: string
+  message: string
+  status: 'pending' | 'confirmed' | 'cancelled'
+  contact_token: string
+  created_at: string
+  updated_at: string
+}

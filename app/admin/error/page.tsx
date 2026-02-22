@@ -27,11 +27,11 @@ function ErrorPage() {
             </div>
             
             <h1 className="text-2xl font-bold text-gray-900 mb-4">
-              Fehler beim Bearbeiten der Buchung
+              Fehler beim Bearbeiten der Anfrage
             </h1>
             
             <p className="text-gray-600 mb-8">
-              Die Buchung konnte nicht bearbeitet werden. Möglicherweise wurde sie bereits bearbeitet oder ist nicht mehr verfügbar.
+              Die Anfrage konnte nicht bearbeitet werden. Möglicherweise wurde sie bereits bearbeitet oder ist nicht mehr verfügbar.
             </p>
 
             <div className="bg-amber-50 rounded-lg p-6 mb-8">
@@ -40,7 +40,7 @@ function ErrorPage() {
                 <span className="text-sm font-medium text-amber-800">Was können Sie tun?</span>
               </div>
               <ul className="text-sm text-amber-700 space-y-1">
-                <li>• Überprüfe, ob die Buchung bereits bearbeitet wurde</li>
+                <li>• Überprüfe, ob die Anfrage bereits bearbeitet wurde</li>
                 <li>• Kontaktiere den Kunden direkt per Telefon</li>
                 <li>• Überprüfe die Supabase Datenbank</li>
               </ul>

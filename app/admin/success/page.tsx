@@ -32,14 +32,14 @@ function SuccessPage() {
             </h1>
             
             <p className="text-gray-600 mb-8">
-              Die Buchung wurde erfolgreich bearbeitet. Der Kunde wurde per E-Mail informiert.
+              Die Anfrage wurde erfolgreich bearbeitet. Der Kunde wurde per E-Mail informiert.
             </p>
 
             <div className="bg-gray-50 rounded-lg p-6 mb-8">
               <div className="flex items-center justify-center space-x-6">
                 <div className="flex items-center space-x-2">
                   <Calendar className="h-5 w-5 text-primary-600" />
-                  <span className="text-sm font-medium text-gray-700">Buchung aktualisiert</span>
+                  <span className="text-sm font-medium text-gray-700">Anfrage aktualisiert</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <User className="h-5 w-5 text-primary-600" />
