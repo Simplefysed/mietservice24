@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
-import { supabase, Booking } from '@/lib/supabase'
+import { Booking } from '@/lib/supabase'
 
 interface CalendarProps {
   serviceId: string

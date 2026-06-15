@@ -23,11 +23,12 @@ CREATE TABLE bookings (
   customer_name TEXT NOT NULL,
   customer_email TEXT NOT NULL,
   customer_phone TEXT NOT NULL,
+  location TEXT DEFAULT '',
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
-  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'cancelled')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'cancelled')),
   booking_token TEXT UNIQUE NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -40,33 +41,33 @@ CREATE INDEX idx_bookings_status ON bookings(status);
 
 -- Trigger für updated_at
 CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 BEGIN
-    NEW.updated_at = NOW();
+    NEW.updated_at = now();
     RETURN NEW;
 END;
-$$ language 'plpgsql';
+$$;
 
 CREATE TRIGGER update_bookings_updated_at 
     BEFORE UPDATE ON bookings
     FOR EACH ROW 
     EXECUTE FUNCTION update_updated_at_column();
 
--- Row Level Security (RLS) aktivieren
+-- Row Level Security: enabled with NO public policies. The app reads and writes
+-- bookings exclusively server-side via the service_role client (which bypasses
+-- RLS), so no anon/authenticated policy is needed. Revoking the table grants from
+-- the public roles also removes it from the anon-visible API/GraphQL schema,
+-- keeping customer PII unreachable with the public anon key.
 ALTER TABLE bookings ENABLE ROW LEVEL SECURITY;
-
--- Policy für öffentlichen Lesezugriff (nur bestätigte Buchungen)
-CREATE POLICY "Public read access for confirmed bookings" ON bookings
-    FOR SELECT USING (status = 'confirmed');
-
--- Policy für Einfügen neuer Buchungen
-CREATE POLICY "Public insert access" ON bookings
-    FOR INSERT WITH CHECK (true);
-
--- Policy für Admin-Updates (über Service Role)
-CREATE POLICY "Admin update access" ON bookings
-    FOR UPDATE USING (true);
+REVOKE ALL ON bookings FROM anon, authenticated;
 ```
+
+> The same RLS lockdown applies to `contact_inquiries`:
+> `ALTER TABLE contact_inquiries ENABLE ROW LEVEL SECURITY;`
+> `REVOKE ALL ON contact_inquiries FROM anon, authenticated;`
 
 ### 4. Script ausführen
 - Klicken Sie auf "RUN" um das Script auszuführen

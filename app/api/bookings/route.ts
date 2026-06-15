@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase, supabaseAdmin, CreateBookingData } from '@/lib/supabase'
+import { z } from 'zod'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendNewBookingAdminEmail, sendBookingReceivedEmail } from '@/lib/email'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -15,187 +16,146 @@ function convertISOToGermanDate(isoDate: string): string {
   return `${day}-${month}-${year}`
 }
 
-// GET: Fetch bookings for a service and date range
+const germanDate = z.string().regex(/^\d{2}-\d{2}-\d{4}$/, 'Expected DD-MM-YYYY')
+const timeOfDay = z.string().regex(/^\d{2}:\d{2}$/, 'Expected HH:MM')
+
+// Only non-PII columns are ever returned to the (public) calendar.
+const PUBLIC_BOOKING_COLUMNS = 'id, service_id, status, start_date, end_date'
+
+// POST body validation. Strips any extra/unexpected fields.
+const createBookingSchema = z.object({
+  service_id: z.string().trim().min(1).max(100),
+  customer_name: z.string().trim().min(1).max(200),
+  customer_email: z.string().trim().email().max(320),
+  customer_phone: z.string().trim().min(1).max(50),
+  location: z.string().trim().max(300).optional().default(''),
+  start_date: germanDate,
+  end_date: germanDate,
+  start_time: timeOfDay,
+  end_time: timeOfDay,
+})
+
+// GET: Fetch confirmed bookings for a service and date range (availability only).
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const serviceId = searchParams.get('service_id')
-    const startDate = searchParams.get('start_date')
-    const endDate = searchParams.get('end_date')
-    
-    if (!serviceId) {
-      return NextResponse.json({ error: 'Service ID is required' }, { status: 400 })
+
+    const query = z
+      .object({
+        service_id: z.string().trim().min(1).max(100),
+        start_date: germanDate.optional(),
+        end_date: germanDate.optional(),
+      })
+      .safeParse({
+        service_id: searchParams.get('service_id') ?? undefined,
+        start_date: searchParams.get('start_date') ?? undefined,
+        end_date: searchParams.get('end_date') ?? undefined,
+      })
+
+    if (!query.success) {
+      return NextResponse.json({ error: 'Invalid query parameters' }, { status: 400 })
     }
 
-    // Convert German date format to ISO for Supabase query
-    let isoStartDate = null
-    let isoEndDate = null
-    
-    if (startDate) {
-      isoStartDate = convertGermanDateToISO(startDate)
-    }
-    if (endDate) {
-      isoEndDate = convertGermanDateToISO(endDate)
-    }
+    const { service_id, start_date, end_date } = query.data
 
-    // Try to fetch bookings from Supabase
-    let query = supabase
+    let dbQuery = supabaseAdmin
       .from('bookings')
-      .select('*')
-      .eq('service_id', serviceId)
+      .select(PUBLIC_BOOKING_COLUMNS)
+      .eq('service_id', service_id)
       .eq('status', 'confirmed')
-      .limit(50)
+      .limit(200)
 
-    if (isoStartDate) {
-      query = query.gte('start_date', isoStartDate)
+    if (start_date) {
+      dbQuery = dbQuery.gte('start_date', convertGermanDateToISO(start_date))
     }
-    if (isoEndDate) {
-      query = query.lte('end_date', isoEndDate)
+    if (end_date) {
+      dbQuery = dbQuery.lte('end_date', convertGermanDateToISO(end_date))
     }
 
-    const { data, error } = await query
+    const { data, error } = await dbQuery
 
     if (error) {
-      console.error('Supabase GET error:', error)
-      
-      // If table doesn't exist, return empty array
-      if (error.code === 'PGRST205' || error.message.includes('does not exist')) {
-        return NextResponse.json({ 
-          bookings: [], 
-          message: 'Database table not set up yet. Please create the bookings table in Supabase.',
-          tableExists: false
-        })
-      }
-      
-      return NextResponse.json({ 
-        error: 'Failed to fetch bookings', 
-        details: error.message 
-      }, { status: 500 })
+      console.error('Supabase GET bookings error:', error)
+      return NextResponse.json({ error: 'Failed to fetch bookings' }, { status: 500 })
     }
 
-    // Convert dates back to German format for frontend
-    const bookingsWithGermanDates = data?.map(booking => ({
+    // Convert dates back to German format for the frontend.
+    const bookings = (data ?? []).map((booking) => ({
       ...booking,
       start_date: convertISOToGermanDate(booking.start_date),
-      end_date: convertISOToGermanDate(booking.end_date)
-    })) || []
+      end_date: convertISOToGermanDate(booking.end_date),
+    }))
 
-    return NextResponse.json({ 
-      bookings: bookingsWithGermanDates,
-      tableExists: true
-    })
-
+    return NextResponse.json({ bookings })
   } catch (error) {
-    console.error('API GET error:', error)
-    return NextResponse.json({ 
-      error: 'Internal server error', 
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 })
+    console.error('API GET bookings error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
-// POST: Create a new booking
+// POST: Create a new booking (status 'pending', awaiting admin confirmation).
 export async function POST(request: NextRequest) {
   try {
-    const bookingData: CreateBookingData = await request.json()
-    
-    // Validate required fields
-    if (!bookingData.service_id || !bookingData.customer_name || !bookingData.customer_email) {
-      return NextResponse.json({ 
-        error: 'Missing required fields', 
-        details: 'service_id, customer_name, and customer_email are required' 
-      }, { status: 400 })
+    const parsed = createBookingSchema.safeParse(await request.json())
+
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Ungültige Eingaben' }, { status: 400 })
     }
-    
-    // Convert German date format to ISO format for Supabase
-    const bookingDataForSupabase = {
-      ...bookingData,
-      start_date: convertGermanDateToISO(bookingData.start_date),
-      end_date: convertGermanDateToISO(bookingData.end_date)
-    }
-    
-    // Generate unique booking token for admin actions
+
+    const input = parsed.data
     const bookingToken = uuidv4()
 
-    console.log('Creating booking with data:', { ...bookingDataForSupabase, booking_token: bookingToken })
-
-    // Insert booking into Supabase
     const { data, error } = await supabaseAdmin
       .from('bookings')
-      .insert([{
-        ...bookingDataForSupabase,
-        booking_token: bookingToken,
-        status: 'pending'
-      }])
+      .insert([
+        {
+          service_id: input.service_id,
+          customer_name: input.customer_name,
+          customer_email: input.customer_email,
+          customer_phone: input.customer_phone,
+          location: input.location,
+          start_date: convertGermanDateToISO(input.start_date),
+          end_date: convertGermanDateToISO(input.end_date),
+          start_time: input.start_time,
+          end_time: input.end_time,
+          booking_token: bookingToken,
+          status: 'pending',
+        },
+      ])
       .select()
       .single()
 
     if (error) {
-      console.error('Supabase POST error:', error)
-      
-      // Check if table doesn't exist
-      if (error.code === 'PGRST205' || error.message.includes('does not exist')) {
-        return NextResponse.json({ 
-          error: 'Database table not set up', 
-          details: 'Please create the bookings table in Supabase first.',
-          needsSetup: true,
-          sql: `CREATE TABLE public.bookings (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  service_id TEXT NOT NULL,
-  customer_name TEXT NOT NULL,
-  customer_email TEXT NOT NULL,
-  customer_phone TEXT NOT NULL,
-  start_date DATE NOT NULL,
-  end_date DATE NOT NULL,
-  start_time TIME NOT NULL,
-  end_time TIME NOT NULL,
-  status TEXT DEFAULT 'pending',
-  booking_token TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);`
-        }, { status: 500 })
-      }
-      
-      return NextResponse.json({ 
-        error: 'Failed to create booking', 
-        details: error.message 
-      }, { status: 500 })
+      console.error('Supabase POST booking error:', error)
+      return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
     }
 
-    // Send notification email to admin via Resend
+    // Notify admin (with confirm/cancel links) and acknowledge to the customer.
     const protocol = request.headers.get('x-forwarded-proto') || 'http'
     const host = request.headers.get('host') || 'localhost:3001'
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || `${protocol}://${host}`
 
     try {
       await sendNewBookingAdminEmail(data, baseUrl)
-      console.log('Admin notification email sent successfully')
     } catch (emailError) {
-      console.error('Email send error:', emailError)
-      // Don't fail the booking if email fails
+      console.error('Admin booking email error:', emailError)
+      // Don't fail the booking if email fails.
     }
 
     try {
       await sendBookingReceivedEmail(data)
-      console.log('Customer confirmation email sent')
     } catch (emailError) {
-      console.error('Customer confirmation email error:', emailError)
-      // Don't fail the booking if email fails
+      console.error('Customer booking email error:', emailError)
+      // Don't fail the booking if email fails.
     }
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       booking: data,
-      message: 'Buchung erfolgreich erstellt. Sie erhalten eine Bestätigung per E-Mail.'
+      message: 'Buchung erfolgreich erstellt. Sie erhalten eine Bestätigung per E-Mail.',
     })
-
   } catch (error) {
-    console.error('API POST error:', error)
-    return NextResponse.json({ 
-      error: 'Internal server error', 
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 })
+    console.error('API POST booking error:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
-

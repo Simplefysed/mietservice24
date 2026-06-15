@@ -1,8 +1,16 @@
 const { createClient } = require('@supabase/supabase-js')
 
-// Supabase Configuration
-const supabaseUrl = 'https://jgsvfnimowawbyyfhgnx.supabase.co'
-const supabaseServiceKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impnc3Zmbmltb3dhd2J5eWZoZ254Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NTYxMjE1MywiZXhwIjoyMDcxMTg4MTUzfQ.N48ZLvSC1-YLIwQAiyA7FZwd9U9asDqS8-WBuctSCWA'
+// Supabase configuration from environment — never hardcode the service-role key.
+// Run with the vars set, e.g. (PowerShell):
+//   $env:NEXT_PUBLIC_SUPABASE_URL="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node scripts/create-supabase-table.js
+// NOTE: the schema is normally managed by Supabase migrations; this script is a fallback helper.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables.')
+  process.exit(1)
+}
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
@@ -17,6 +25,7 @@ async function createBookingsTable() {
       customer_name TEXT NOT NULL,
       customer_email TEXT NOT NULL,
       customer_phone TEXT NOT NULL,
+      location TEXT DEFAULT '',
       start_date DATE NOT NULL,
       end_date DATE NOT NULL,
       start_time TIME NOT NULL,
@@ -27,23 +36,11 @@ async function createBookingsTable() {
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     );
 
-    -- Row Level Security aktivieren
+    -- Row Level Security: enabled, NO anon policies. All access is server-side via
+    -- the service_role client (which bypasses RLS). Also revoke table grants from
+    -- the public roles so the table is neither readable nor discoverable via the anon key.
     ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
-
-    -- Drop existing policies if they exist
-    DROP POLICY IF EXISTS "Enable read access for confirmed bookings" ON public.bookings;
-    DROP POLICY IF EXISTS "Enable insert access for all users" ON public.bookings;
-    DROP POLICY IF EXISTS "Enable update access for service role" ON public.bookings;
-
-    -- Policies für öffentlichen Zugriff
-    CREATE POLICY "Enable read access for confirmed bookings" ON public.bookings
-        FOR SELECT USING (status = 'confirmed');
-
-    CREATE POLICY "Enable insert access for all users" ON public.bookings
-        FOR INSERT WITH CHECK (true);
-
-    CREATE POLICY "Enable update access for service role" ON public.bookings
-        FOR UPDATE USING (true);
+    REVOKE ALL ON public.bookings FROM anon, authenticated;
 
     -- Indizes für Performance
     CREATE INDEX IF NOT EXISTS idx_bookings_service_date ON public.bookings(service_id, start_date, end_date);
