@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendContactConfirmedEmail } from '@/lib/email'
 
+// Next.js caches outgoing requests of GET routes, even POSTs. Without this line a second e-mail
+// with the same content would be answered from the cache and never sent.
+export const fetchCache = 'force-no-store'
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { token: string } }

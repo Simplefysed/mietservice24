@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendNewBookingAdminEmail, sendBookingReceivedEmail } from '@/lib/email'
+import { checkLimits, isTooFast } from '@/lib/form-limits'
+import { getAllServices } from '@/lib/services'
+import { TOO_MANY_REQUESTS } from '@/lib/business'
 import { v4 as uuidv4 } from 'uuid'
 
 // Convert German date format (DD-MM-YYYY) to ISO format (YYYY-MM-DD)
@@ -24,9 +27,9 @@ const PUBLIC_BOOKING_COLUMNS = 'id, service_id, status, start_date, end_date'
 
 // POST body validation. Strips any extra/unexpected fields.
 const createBookingSchema = z.object({
-  service_id: z.string().trim().min(1).max(100),
+  service_id: z.enum(getAllServices().map(({ slug }) => slug)),
   customer_name: z.string().trim().min(1).max(200),
-  customer_email: z.string().trim().email().max(320),
+  customer_email: z.string().trim().toLowerCase().email().max(320),
   customer_phone: z.string().trim().min(1).max(50),
   location: z.string().trim().max(300).optional().default(''),
   start_date: germanDate,
@@ -102,6 +105,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Ungültige Eingaben' }, { status: 400 })
     }
 
+    if (isTooFast(request)) {
+      return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 })
+    }
+
     const input = parsed.data
     const bookingToken = uuidv4()
 
@@ -130,6 +137,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
     }
 
+    const limits = await checkLimits('bookings', input.customer_email, bookingToken)
+    if (limits === 'exceeded') {
+      return NextResponse.json({ error: TOO_MANY_REQUESTS }, { status: 429 })
+    }
+
     // Notify admin (with confirm/cancel links) and acknowledge to the customer.
     const protocol = request.headers.get('x-forwarded-proto') || 'http'
     const host = request.headers.get('host') || 'localhost:3001'
@@ -142,16 +154,19 @@ export async function POST(request: NextRequest) {
       // Don't fail the booking if email fails.
     }
 
-    try {
-      await sendBookingReceivedEmail(data)
-    } catch (emailError) {
-      console.error('Customer booking email error:', emailError)
-      // Don't fail the booking if email fails.
+    // No mail to an unchecked address while the limits cannot be checked.
+    if (limits === 'ok') {
+      try {
+        await sendBookingReceivedEmail(data)
+      } catch (emailError) {
+        console.error('Customer booking email error:', emailError)
+        // Don't fail the booking if email fails.
+      }
     }
 
+    // Never return the row: whoever knows its booking_token can confirm or cancel the booking.
     return NextResponse.json({
       success: true,
-      booking: data,
       message: 'Buchung erfolgreich erstellt. Sie erhalten eine Bestätigung per E-Mail.',
     })
   } catch (error) {

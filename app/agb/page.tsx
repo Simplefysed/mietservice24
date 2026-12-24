@@ -1,5 +1,13 @@
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata = pageMetadata({
+  title: 'AGB und Mietbedingungen | Lück Mietservice 24',
+  description:
+    'Mietbedingungen von Lück Mietservice 24: Mindestmietdauer, Zahlung, Kaution, Rückgabe, Haftung und Stornierung für Bau- und Gartengeräte.',
+  path: '/agb',
+})
 
 export default function AGB() {
   return (
@@ -7,9 +15,9 @@ export default function AGB() {
       <Header />
       <main className="min-h-screen bg-gray-50 pt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">Allgemeine Geschäftsbedingungen (AGB)</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-8">Allgemeine Geschäftsbedingungen (AGB)</h1>
           
-          <div className="bg-white rounded-lg shadow-md p-8 space-y-6">
+          <div className="bg-white rounded-lg shadow-md p-8 space-y-6 break-words">
             <section>
               <h2 className="text-xl font-semibold text-gray-800 mb-3">§ 1 Geltungsbereich</h2>
               <p className="text-gray-600 leading-relaxed">

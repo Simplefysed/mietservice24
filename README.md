@@ -4,7 +4,7 @@ Eine moderne Next.js Web-Anwendung für Lück Mietservice 24 in Fichtenwalde.
 
 ## 🚀 Features
 
-- **Service-Katalog**: LKW mit Kran, Hebebühnen, Grabenfräsen, Häcksler
+- **Service-Katalog**: LKW mit Kran, Hebebühnen, Grabenfräsen, Häcksler, Kleinbus
 - **Kalender-Buchungssystem**: Interaktive Terminauswahl mit Verfügbarkeitsanzeige
 - **Responsive Design**: Optimiert für Desktop, Tablet und Mobile
 - **Moderne UI**: Tailwind CSS mit ansprechendem Design
@@ -37,11 +37,25 @@ npm start
 ## 🎯 Verfügbare Routen
 
 - **Landing Page**: `/`
+- **Mietgeräte** (`/services`): Alle Geräte, Ablauf und Mietbedingungen
 - **Service-Buchungen**:
   - `/services/lkw-mit-kran-und-kipper`
   - `/services/hebebuehnen`
   - `/services/grabenfraesen`
   - `/services/haecksler`
+  - `/services/kleinbus`
+
+## 🔎 Texte und Suchmaschinen
+
+- `lib/business.ts`: Adresse, Telefon und Öffnungszeiten für Kopfzeile, Fußzeile, Kontakt und Google
+- `lib/services.ts`: Geräte für Karten, Kalender und Formulare
+- `lib/service-pages.ts`: Titel, Texte und technische Daten der Geräteseiten; jedes Gerät braucht hier einen Eintrag
+- `lib/seo.ts`: Seitentitel, Vorschaubild und strukturierte Daten
+- `docs/seo/`: Messwerte vor und nach dem Umbau, mit Anleitung zum Nachmessen (nur lokal, nicht im öffentlichen Repository)
+
+## 🛡️ Schutz vor Massenversand
+
+Beide Formulare schicken eine Eingangsbestätigung an die eingetragene Adresse. `lib/form-limits.ts` begrenzt die Anfragen: 5 je Anschluss und Stunde, 5 je E-Mail-Adresse und Tag, je Formular insgesamt 15 pro Stunde und 40 pro Tag. Darüber zeigt das Formular die Telefonnummer. Die automatische Mail wiederholt nichts, was im Formular eingetippt wurde.
 
 ## 🎨 Design-System
 

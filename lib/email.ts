@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { getLocationLabel } from '@/lib/services'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -17,19 +18,27 @@ function escapeHtml(value: string | null | undefined): string {
     .replace(/'/g, '&#39;')
 }
 
+// Every id the two forms can send. The contact form has some shorter ids of its own.
+export const serviceNames: { [key: string]: string } = {
+  'lkw-mit-kran-und-kipper': 'LKW mit Kran und Kipper',
+  'hebebuehnen': 'Hebebühnen',
+  'grabenfraesen': 'Grabenfräsen',
+  'haecksler': 'Häcksler',
+  'hebebuehne': 'Hebebühne',
+  'fraese': 'Fräse',
+  'lkw-kran': 'LKW mit Ladekran',
+  'kleinbus': 'Kleinbus (9-Sitzer)',
+  'sonstiges': 'Sonstiges',
+}
+
 function getServiceName(serviceId: string): string {
-  const serviceNames: { [key: string]: string } = {
-    'lkw-mit-kran-und-kipper': 'LKW mit Kran und Kipper',
-    'hebebuehnen': 'Hebebühnen',
-    'grabenfraesen': 'Grabenfräsen',
-    'haecksler': 'Häcksler',
-    'hebebuehne': 'Hebebühne',
-    'fraese': 'Fräse',
-    'lkw-kran': 'LKW mit Ladekran',
-    'kleinbus': 'Kleinbus (9 Sitzer)',
-    'sonstiges': 'Sonstiges',
-  }
   return serviceNames[serviceId] || serviceId
+}
+
+// "am Einsatzort Beelitz", but "mit Fahrtziel Rostock"
+function locationPhrase(serviceId: string): string {
+  const label = getLocationLabel(serviceId)
+  return `${label === 'Fahrtziel' ? 'mit' : 'am'} ${label}`
 }
 
 // Contact form → email to admin with confirm/cancel links
@@ -71,7 +80,7 @@ export async function sendContactInquiryEmail(contact: {
             <tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Name:</td><td style="padding: 8px 0;">${name}</td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">E-Mail:</td><td style="padding: 8px 0;"><a href="mailto:${email}">${email}</a></td></tr>
             ${contact.phone ? `<tr><td style="padding: 8px 0; font-weight: bold;">Telefon:</td><td style="padding: 8px 0;"><a href="tel:${phone}">${phone}</a></td></tr>` : ''}
-            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
+            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">${getLocationLabel(contact.service)}:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             ${contact.service ? `<tr><td style="padding: 8px 0; font-weight: bold;">Service:</td><td style="padding: 8px 0;">${serviceName}</td></tr>` : ''}
             ${contact.start_date ? `<tr><td style="padding: 8px 0; font-weight: bold;">Zeitraum:</td><td style="padding: 8px 0;">${startDate}${contact.end_date ? ' bis ' + endDate : ''}</td></tr>` : ''}
           </table>
@@ -101,23 +110,19 @@ export async function sendContactInquiryEmail(contact: {
 }
 
 // Contact inquiry received → confirmation email to customer
+// Goes to an address nobody has checked yet. Never repeat what the visitor typed (name, place, message),
+// or the form can be used to send spam in our name. The same goes for sendBookingReceivedEmail().
 export async function sendContactReceivedEmail(contact: {
-  name: string
   email: string
-  location: string
   service: string
   start_date: string
   end_date: string
-  message: string
 }) {
   const serviceName = contact.service ? getServiceName(contact.service) : null
 
-  const name = escapeHtml(contact.name)
-  const location = escapeHtml(contact.location)
   const serviceNameHtml = serviceName ? escapeHtml(serviceName) : ''
   const startDate = escapeHtml(contact.start_date)
   const endDate = escapeHtml(contact.end_date)
-  const message = escapeHtml(contact.message)
 
   const { data, error } = await resend.emails.send({
     from: FROM_EMAIL,
@@ -129,19 +134,12 @@ export async function sendContactReceivedEmail(contact: {
           <h1 style="margin: 0; font-size: 20px;">Anfrage empfangen</h1>
         </div>
         <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
-          <p>Hallo ${name},</p>
+          <p>Guten Tag,</p>
           <p>vielen Dank für Ihre Anfrage! Wir haben diese erfolgreich erhalten und werden uns schnellstmöglich bei Ihnen melden.</p>
           <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             ${serviceName ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Service:</td><td style="padding: 8px 0;">${serviceNameHtml}</td></tr>` : ''}
             ${contact.start_date ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Zeitraum:</td><td style="padding: 8px 0;">${startDate}${contact.end_date ? ' bis ' + endDate : ''}</td></tr>` : ''}
           </table>
-          ${contact.message ? `
-            <div style="margin-top: 16px; padding: 16px; background: #f9fafb; border-radius: 8px;">
-              <strong>Ihre Nachricht:</strong>
-              <p style="margin: 8px 0 0; white-space: pre-wrap;">${message}</p>
-            </div>
-          ` : ''}
           <div style="margin-top: 16px; padding: 16px; background: #f0f9f6; border-radius: 8px;">
             <strong>Wie geht es weiter?</strong><br>
             Wir prüfen Ihre Anfrage und melden uns schnellstmöglich bei Ihnen.
@@ -207,7 +205,7 @@ export async function sendNewBookingAdminEmail(booking: {
             <tr><td style="padding: 8px 0; font-weight: bold;">Kunde:</td><td style="padding: 8px 0;">${customerName}</td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">E-Mail:</td><td style="padding: 8px 0;"><a href="mailto:${customerEmail}">${customerEmail}</a></td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">Telefon:</td><td style="padding: 8px 0;"><a href="tel:${customerPhone}">${customerPhone}</a></td></tr>
-            ${booking.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
+            ${booking.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">${getLocationLabel(booking.service_id)}:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             <tr><td style="padding: 8px 0; font-weight: bold;">Zeitraum:</td><td style="padding: 8px 0;">${startDate} bis ${endDate}</td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">Uhrzeit:</td><td style="padding: 8px 0;">${startTime} – ${endTime}</td></tr>
           </table>
@@ -261,7 +259,7 @@ export async function sendBookingConfirmedEmail(booking: {
           <p>Ihre Buchung wurde bestätigt. Hier sind die Details:</p>
           <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
             <tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Service:</td><td style="padding: 8px 0;">${serviceName}</td></tr>
-            ${booking.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
+            ${booking.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">${getLocationLabel(booking.service_id)}:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             <tr><td style="padding: 8px 0; font-weight: bold;">Zeitraum:</td><td style="padding: 8px 0;">${startDate} bis ${endDate}</td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">Uhrzeit:</td><td style="padding: 8px 0;">${startTime} – ${endTime}</td></tr>
           </table>
@@ -290,10 +288,8 @@ export async function sendBookingConfirmedEmail(booking: {
 
 // Booking request received → confirmation email to customer
 export async function sendBookingReceivedEmail(booking: {
-  customer_name: string
   customer_email: string
   service_id: string
-  location: string
   start_date: string
   end_date: string
   start_time: string
@@ -301,8 +297,6 @@ export async function sendBookingReceivedEmail(booking: {
 }) {
   const serviceName = escapeHtml(getServiceName(booking.service_id))
 
-  const customerName = escapeHtml(booking.customer_name)
-  const location = escapeHtml(booking.location)
   const startDate = escapeHtml(booking.start_date)
   const endDate = escapeHtml(booking.end_date)
   const startTime = escapeHtml(booking.start_time)
@@ -318,11 +312,10 @@ export async function sendBookingReceivedEmail(booking: {
           <h1 style="margin: 0; font-size: 20px;">Anfrage empfangen</h1>
         </div>
         <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
-          <p>Hallo ${customerName},</p>
+          <p>Guten Tag,</p>
           <p>vielen Dank für Ihre Anfrage! Wir haben diese erfolgreich erhalten und werden sie schnellstmöglich bearbeiten.</p>
           <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
             <tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Service:</td><td style="padding: 8px 0;">${serviceName}</td></tr>
-            ${booking.location ? `<tr><td style="padding: 8px 0; font-weight: bold;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             <tr><td style="padding: 8px 0; font-weight: bold;">Zeitraum:</td><td style="padding: 8px 0;">${startDate} bis ${endDate}</td></tr>
             <tr><td style="padding: 8px 0; font-weight: bold;">Uhrzeit:</td><td style="padding: 8px 0;">${startTime} – ${endTime}</td></tr>
           </table>
@@ -378,7 +371,7 @@ export async function sendContactConfirmedEmail(contact: {
           <p>Hallo ${name},</p>
           <p>Ihre Kontaktanfrage wurde bestätigt. Wir werden uns in Kürze bei Ihnen melden.</p>
           <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Einsatzort:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
+            ${contact.location ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">${getLocationLabel(contact.service)}:</td><td style="padding: 8px 0;">${location}</td></tr>` : ''}
             ${serviceName ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Service:</td><td style="padding: 8px 0;">${serviceNameHtml}</td></tr>` : ''}
             ${contact.start_date ? `<tr><td style="padding: 8px 0; font-weight: bold; width: 140px;">Zeitraum:</td><td style="padding: 8px 0;">${startDate}${contact.end_date ? ' bis ' + endDate : ''}</td></tr>` : ''}
           </table>
@@ -426,7 +419,7 @@ export async function sendContactCancelledEmail(contact: {
         </div>
         <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
           <p>Hallo ${name},</p>
-          <p>Ihre Kontaktanfrage${serviceName ? ` für <strong>${serviceNameHtml}</strong>` : ''}${contact.location ? ` am Einsatzort ${location}` : ''} wurde leider abgelehnt.</p>
+          <p>Ihre Kontaktanfrage${serviceName ? ` für <strong>${serviceNameHtml}</strong>` : ''}${contact.location ? ` ${locationPhrase(contact.service)} ${location}` : ''} wurde leider abgelehnt.</p>
           <p>Falls Sie Fragen haben oder eine neue Anfrage stellen möchten, kontaktieren Sie uns gerne:</p>
           <ul style="padding-left: 20px;">
             <li>Telefon: +49 (0) 33206 21 935</li>
@@ -472,7 +465,7 @@ export async function sendBookingCancelledEmail(booking: {
         </div>
         <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
           <p>Hallo ${customerName},</p>
-          <p>Ihre Buchung für <strong>${serviceName}</strong> (${startDate} bis ${endDate})${booking.location ? ` am Einsatzort ${location}` : ''} wurde leider storniert.</p>
+          <p>Ihre Buchung für <strong>${serviceName}</strong> (${startDate} bis ${endDate})${booking.location ? ` ${locationPhrase(booking.service_id)} ${location}` : ''} wurde leider storniert.</p>
           <p>Falls Sie Fragen haben oder eine neue Buchung vornehmen möchten, kontaktieren Sie uns gerne:</p>
           <ul style="padding-left: 20px;">
             <li>Telefon: +49 (0) 33206 21 935</li>

@@ -200,18 +200,18 @@ export default function Calendar({ serviceId, onDateRangeSelect, minDate, maxDat
   const calendarDates = generateCalendarDates()
 
   const getDateClassName = (calendarDate: CalendarDate): string => {
-    let className = 'w-10 h-10 flex items-center justify-center text-sm cursor-pointer transition-all duration-200 rounded-lg '
+    let className = 'w-full max-w-[2.5rem] mx-auto h-10 flex items-center justify-center text-sm cursor-pointer transition-all duration-200 rounded-lg '
 
     if (!calendarDate.isCurrentMonth) {
       className += 'text-secondary-300 '
     } else if (calendarDate.isBooked) {
       className += 'bg-red-100 text-red-600 cursor-not-allowed line-through '
     } else if (calendarDate.isRangeStart || calendarDate.isRangeEnd) {
-      className += 'bg-primary-600 text-white font-semibold '
+      className += 'bg-primary-700 text-white font-semibold '
     } else if (calendarDate.isInRange) {
       className += 'bg-primary-100 text-primary-700 '
     } else if (calendarDate.isToday) {
-      className += 'bg-primary-50 text-primary-600 font-semibold border-2 border-primary-300 '
+      className += 'bg-primary-50 text-primary-700 font-semibold border-2 border-primary-300 '
     } else {
       className += 'text-secondary-700 hover:bg-primary-50 hover:text-primary-600 '
     }
@@ -229,23 +229,26 @@ export default function Calendar({ serviceId, onDateRangeSelect, minDate, maxDat
       )}
       
       {/* Calendar Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6">
         <h3 className="text-lg font-semibold text-secondary-900 flex items-center">
           <CalendarIcon className="mr-2 h-5 w-5 text-primary-600" />
           Verfügbarkeit
         </h3>
-        <div className="flex items-center space-x-4">
+        {/* Own row: next to the title the arrows do not fit into the card. */}
+        <div className="mt-4 flex items-center justify-between">
           <button
             onClick={goToPreviousMonth}
+            aria-label="Vorheriger Monat"
             className="p-2 hover:bg-primary-50 rounded-lg transition-colors"
           >
             <ChevronLeft className="h-5 w-5 text-secondary-600" />
           </button>
-          <span className="font-semibold text-secondary-900 min-w-[120px] text-center">
+          <span className="font-semibold text-secondary-900">
             {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
           </span>
           <button
             onClick={goToNextMonth}
+            aria-label="Nächster Monat"
             className="p-2 hover:bg-primary-50 rounded-lg transition-colors"
           >
             <ChevronRight className="h-5 w-5 text-secondary-600" />
@@ -278,9 +281,9 @@ export default function Calendar({ serviceId, onDateRangeSelect, minDate, maxDat
 
       {/* Legend */}
       <div className="flex flex-wrap items-center justify-between text-sm">
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="flex items-center">
-            <div className="w-4 h-4 bg-primary-600 rounded mr-2"></div>
+            <div className="w-4 h-4 bg-primary-700 rounded mr-2"></div>
             <span className="text-secondary-600">Ausgewählt</span>
           </div>
           <div className="flex items-center">
@@ -295,7 +298,7 @@ export default function Calendar({ serviceId, onDateRangeSelect, minDate, maxDat
         {(selectedStartDate || selectedEndDate) && (
           <button
             onClick={clearSelection}
-            className="text-primary-600 hover:text-primary-700 font-medium"
+            className="text-primary-700 hover:text-primary-800 font-medium"
           >
             Auswahl löschen
           </button>

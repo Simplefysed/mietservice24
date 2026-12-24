@@ -1,5 +1,13 @@
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata = pageMetadata({
+  title: 'Datenschutzerklärung | Lück Mietservice 24',
+  description:
+    'Welche Daten Lück Mietservice 24 beim Besuch der Website und bei Anfragen verarbeitet, wofür wir sie nutzen und welche Rechte Sie haben.',
+  path: '/datenschutz',
+})
 
 export default function Datenschutz() {
   return (
@@ -7,7 +15,7 @@ export default function Datenschutz() {
       <Header />
       <main className="min-h-screen bg-gray-50 pt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">Datenschutzerklärung</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-8">Datenschutzerklärung</h1>
           
           <div className="bg-white rounded-lg shadow-md p-8 space-y-6">
             <section>
@@ -198,6 +206,13 @@ export default function Datenschutz() {
                 erforderlich ist. In allen übrigen Fällen beruht die Verarbeitung auf unserem berechtigten Interesse 
                 an der effektiven Bearbeitung der an uns gerichteten Anfragen (Art. 6 Abs. 1 lit. f DSGVO) oder auf 
                 Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) sofern diese abgefragt wurde.
+              </p>
+
+              <p className="text-gray-600 leading-relaxed mt-3">
+                Zum Schutz vor Massenversand begrenzen wir, wie viele Anfragen von einem Anschluss kommen können. 
+                Dafür verarbeiten wir Ihre IP-Adresse kurzzeitig im Arbeitsspeicher und speichern sie nicht dauerhaft. 
+                Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit dieser Website (Art. 6 Abs. 1 lit. f 
+                DSGVO).
               </p>
 
               <h3 className="text-lg font-medium text-gray-700 mt-4 mb-2">Anfrage per E-Mail, Telefon oder Telefax</h3>

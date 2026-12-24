@@ -1,4 +1,5 @@
 import { Phone, Mail, MapPin, Clock } from 'lucide-react'
+import { business } from '@/lib/business'
 
 export default function Footer() {
   return (
@@ -11,7 +12,7 @@ export default function Footer() {
               Lück Mietservice 24
             </h3>
             <p className="text-secondary-300 mb-4">
-              Ihr regionaler Partner für Bau- und Gartengeräte in Fichtenwalde. 
+              Ihr regionaler Partner für Bau- und Gartengeräte in Beelitz, Potsdam und Umgebung. 
               Seit mehreren Jahren stehen wir für Qualität, Service und Zuverlässigkeit.
             </p>
           </div>
@@ -24,7 +25,8 @@ export default function Footer() {
               <li><a href="/services/hebebuehnen" className="hover:text-white transition-colors">Hebebühnen</a></li>
               <li><a href="/services/grabenfraesen" className="hover:text-white transition-colors">Grabenfräsen</a></li>
               <li><a href="/services/haecksler" className="hover:text-white transition-colors">Häcksler</a></li>
-              <li><a href="/services" className="hover:text-white transition-colors">Weitere Geräte</a></li>
+              <li><a href="/services/kleinbus" className="hover:text-white transition-colors">Kleinbus (9-Sitzer)</a></li>
+              <li><a href="/services" className="hover:text-white transition-colors">Alle Mietgeräte</a></li>
             </ul>
           </div>
 
@@ -34,17 +36,17 @@ export default function Footer() {
             <div className="space-y-3">
               <div className="flex items-center space-x-2">
                 <Phone className="h-4 w-4 text-primary-400" />
-                <span className="text-secondary-300">+49 (0) 33206 21 935</span>
+                <a href={business.phoneHref} className="text-secondary-300 hover:underline">{business.phone}</a>
               </div>
               <div className="flex items-center space-x-2">
                 <Mail className="h-4 w-4 text-primary-400" />
-                <span className="text-secondary-300">info@mietservice24.com</span>
+                <a href={`mailto:${business.email}`} className="text-secondary-300 hover:underline">{business.email}</a>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="h-4 w-4 text-primary-400" />
                 <span className="text-secondary-300">
-                  Berliner Allee 63<br />
-                  14547 Fichtenwalde
+                  {business.street}<br />
+                  {business.zip} {business.town}, OT {business.district}
                 </span>
               </div>
             </div>
@@ -57,9 +59,10 @@ export default function Footer() {
               <div className="flex items-center space-x-2">
                 <Clock className="h-4 w-4 text-primary-400" />
                 <div>
-                  <div>Mo-Fr: 07:00-18:00</div>
-                  <div>Sa: 08:00-16:00</div>
-                  <div>So: nach absprache</div>
+                  {business.openingHours.map(({ label, opens, closes }) => (
+                    <div key={label}>{label}: {opens}–{closes}</div>
+                  ))}
+                  <div>So: nach Absprache</div>
                 </div>
               </div>
             </div>
@@ -70,7 +73,7 @@ export default function Footer() {
         <div className="border-t border-secondary-700 mt-8 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-secondary-400 text-sm">
-              © 2025 Lück Mietservice 24. Alle Rechte vorbehalten.
+              © Lück Mietservice 24. Alle Rechte vorbehalten.
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <a href="/impressum" className="text-secondary-400 hover:text-white text-sm transition-colors">

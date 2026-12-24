@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { User, Mail, Phone, MapPin, Calendar, Clock, Send } from 'lucide-react'
 import { CreateBookingData } from '@/lib/supabase'
+import { getLocationLabel } from '@/lib/services'
+import { TOO_MANY_REQUESTS } from '@/lib/business'
 
 interface BookingFormProps {
   serviceId: string
@@ -92,7 +94,9 @@ export default function BookingForm({
       let errorMessage = 'Fehler beim Erstellen der Buchung. Bitte versuchen Sie es erneut.'
       
       if (err instanceof Error) {
-        if (err.message.includes('table not set up') || err.message.includes('does not exist')) {
+        if (err.message === TOO_MANY_REQUESTS) {
+          errorMessage = err.message
+        } else if (err.message.includes('table not set up') || err.message.includes('does not exist')) {
           errorMessage = 'Die Datenbank ist noch nicht eingerichtet. Bitte kontaktieren Sie den Administrator.'
         } else if (err.message.includes('network') || err.message.includes('fetch')) {
           errorMessage = 'Netzwerkfehler. Bitte überprüfen Sie Ihre Internetverbindung.'
@@ -164,7 +168,7 @@ export default function BookingForm({
             value={formData.customer_name}
             onChange={handleInputChange}
             required
-            className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+            className="form-field"
             placeholder="Max Mustermann"
           />
         </div>
@@ -182,7 +186,7 @@ export default function BookingForm({
             value={formData.customer_email}
             onChange={handleInputChange}
             required
-            className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+            className="form-field"
             placeholder="max@beispiel.de"
           />
         </div>
@@ -200,7 +204,7 @@ export default function BookingForm({
             value={formData.customer_phone}
             onChange={handleInputChange}
             required
-            className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+            className="form-field"
             placeholder="+49 123 456789"
           />
         </div>
@@ -209,7 +213,7 @@ export default function BookingForm({
         <div>
           <label htmlFor="location" className="block text-sm font-medium text-secondary-700 mb-2">
             <MapPin className="inline h-4 w-4 mr-1" />
-            Einsatzort *
+            {getLocationLabel(serviceId)} *
           </label>
           <input
             type="text"
@@ -218,8 +222,8 @@ export default function BookingForm({
             value={formData.location}
             onChange={handleInputChange}
             required
-            className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-            placeholder="z.B. 14547 Fichtenwalde"
+            className="form-field"
+            placeholder={serviceId === 'kleinbus' ? 'z.B. Rostock' : 'z.B. 14547 Fichtenwalde'}
           />
         </div>
 
@@ -236,7 +240,7 @@ export default function BookingForm({
               name="start_time"
               value={formData.start_time}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+              className="form-field"
             />
           </div>
           <div>
@@ -250,7 +254,7 @@ export default function BookingForm({
               name="end_time"
               value={formData.end_time}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 border border-secondary-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+              className="form-field"
             />
           </div>
         </div>
@@ -266,7 +270,7 @@ export default function BookingForm({
         <button
           type="submit"
           disabled={!isFormValid() || isSubmitting}
-          className="w-full bg-primary-600 text-white py-3 px-6 rounded-lg font-medium hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:bg-secondary-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
+          className="w-full bg-primary-700 text-white py-3 px-6 rounded-lg font-medium hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:bg-secondary-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
         >
           {isSubmitting ? (
             <>

@@ -60,14 +60,16 @@ Mietservice24/
 ## 🎯 Key Features
 
 ### 1. Service Catalog System
-- **4 Main Services**:
+- **5 Main Services**:
   - LKW mit Kran und Kipper (Truck with Crane and Tipper)
   - Hebebühnen (Lifting Platforms)
   - Grabenfräsen (Ditch Cutters)
   - Häcksler (Wood Chippers)
+  - Kleinbus (9-Seat Minibus)
 - **Service Data Structure**:
   - Unique ID and slug-based routing
-  - Icon representation using Lucide React
+  - Machine drawings from public/machines
+  - Detail page texts and technical data in lib/service-pages.ts
   - Detailed descriptions and features
   - Price ranges (currently "Preis auf Anfrage")
   - Availability constraints (min/max rental days)

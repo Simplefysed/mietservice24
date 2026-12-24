@@ -4,24 +4,116 @@
 
 html {
   scroll-behavior: smooth;
+  /* Height of the fixed header: it must not cover the target of an anchor link. */
+  scroll-padding-top: 96px;
+}
+
+@media (min-width: 960px) {
+  html {
+    scroll-padding-top: 116px;
+  }
 }
 
 @layer base {
   body {
     @apply text-secondary-900 bg-white;
   }
+
+  /* Safari on the iPhone draws these fields grey, wider than their column and with a centred value. */
+  input[type='date'],
+  input[type='time'] {
+    @apply appearance-none bg-white;
+  }
+
+  ::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
 }
 
 @layer components {
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 shadow-lg hover:shadow-xl cursor-pointer;
+    @apply bg-primary-700 hover:bg-primary-800 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 shadow-lg hover:shadow-xl cursor-pointer;
   }
   
+  /* White button for green areas. A border in the green of the area would shine through at the corners. */
   .btn-secondary {
-    @apply bg-white border-2 border-primary-600 text-primary-600 hover:bg-primary-600 hover:text-white px-6 py-3 rounded-lg font-semibold transition-all duration-200 cursor-pointer;
+    @apply inline-block bg-white hover:bg-primary-100 text-primary-700 px-6 py-3 rounded-lg font-semibold transition-colors duration-200 cursor-pointer;
   }
   
+  /* Fields of both forms. The scroll margin keeps the label in view when the browser jumps to a field that has been left out. */
+  .form-field {
+    @apply w-full h-12 px-4 scroll-mt-10 bg-white text-secondary-900 placeholder:text-secondary-500 border border-secondary-500/60 rounded-lg focus:outline-none focus:border-primary-700 focus:ring-1 focus:ring-primary-700 transition-colors;
+  }
+
   .section-padding {
     @apply px-4 sm:px-6 lg:px-8 py-16 lg:py-24;
+  }
+
+  /* Hero ring: the track turns, and every icon turns back by the same amount to stay upright. */
+  .machine-track,
+  .machine-upright {
+    animation: machine-ring 36s linear infinite;
+  }
+
+  .machine-upright {
+    animation-direction: reverse;
+  }
+
+  .machine-icon {
+    transition: transform 250ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .machine-name {
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  /* Pointing at an icon stops the ring and enlarges that icon. Touch screens skip this,
+     because there the hover state would stick after a tap. */
+  @media (hover: hover) {
+    .machine-track:hover,
+    .machine-track:hover .machine-upright {
+      animation-play-state: paused;
+    }
+
+    .machine-link:hover .machine-icon {
+      transform: scale(1.25);
+    }
+
+    .machine-link:hover + .machine-name {
+      opacity: 1;
+    }
+  }
+
+  /* Same for the keyboard. Kept apart so browsers without :has() still get the hover rules. */
+  .machine-track:has(:focus-visible),
+  .machine-track:has(:focus-visible) .machine-upright {
+    animation-play-state: paused;
+  }
+
+  .machine-link:focus-visible .machine-icon {
+    transform: scale(1.25);
+  }
+
+  .machine-link:focus-visible + .machine-name {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .machine-track,
+    .machine-upright {
+      animation: none;
+    }
+
+    .machine-icon {
+      transition: none;
+    }
+  }
+}
+
+@keyframes machine-ring {
+  to {
+    transform: rotate(360deg);
   }
 }

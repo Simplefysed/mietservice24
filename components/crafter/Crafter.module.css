@@ -1,0 +1,190 @@
+.stage {
+  --slide: 0;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.stage[data-open="true"] { --slide: 1; }
+
+.art, .art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.art > img:first-child { width: 100%; }
+.art canvas { visibility: hidden; }
+.stage[data-live="true"] canvas { visibility: visible; }
+
+/* The non-WebGL version uses the same camera and render border. */
+.open, .stage[data-live="false"][data-dragging="true"] .art::after {
+  position: absolute;
+  top: 25%;
+  left: 40%;
+  width: 30%;
+  height: 60%;
+}
+
+.open {
+  mask-image: radial-gradient(ellipse 66% 64%, black 70%, transparent);
+}
+
+/* While WebGL is loading, slide the panel from the open render over the empty cabin. */
+.stage[data-live="false"][data-dragging="true"] .art::after {
+  content: '';
+  background: url('/crafter/open.webp') center / 100% 100% no-repeat;
+  clip-path: polygon(13.3% 11.6%, 39.9% 10.7%, 36.6% 35%, 37.3% 63%, 10.7% 59%, 9.5% 42%, 10.1% 31%);
+  transform-origin: 31% 36%;
+  transform: translate(calc(31.44% * (1 - var(--slide))), calc(1.62% * (1 - var(--slide))))
+    scale(calc(1.1 - .1 * var(--slide)));
+}
+
+.door {
+  /* The panel moves with the projected handle, including during the camera move. */
+  position: absolute;
+  width: 9%;
+  height: 32%;
+  left: calc(58.622% - 9.432% * var(--slide));
+  top: calc(47.663% - .97% * var(--slide));
+  transform: translate(-80%, -50%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.handle {
+  /* Keep the tap area fixed on the 3D handle while the small indicator moves. */
+  --size: clamp(15px, 1.15vw, 18px);
+  --interval: 2.8s;
+  position: absolute;
+  top: 50%;
+  left: 80%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: inherit;
+  touch-action: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.handle::before, .handle::after, .marker {
+  grid-area: 1 / 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.handle::before, .handle::after {
+  content: '';
+  width: calc(2.4 * var(--size));
+  border: 1px solid #06795a;
+  background: #49e5b02b;
+  opacity: 0;
+  animation: ripple var(--interval) ease-out infinite;
+}
+
+.handle::after { animation-delay: .32s; }
+
+.marker {
+  z-index: 1;
+  width: var(--size);
+  display: grid;
+  place-items: center;
+  background: #00a87a;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px #075441b8, 0 2px 6px #00261e66;
+  animation: vibrate var(--interval) ease-in-out infinite;
+  transition: background .18s, transform .18s;
+}
+
+.marker svg {
+  grid-area: 1 / 1;
+  width: calc(var(--size) - 6px);
+  height: calc(var(--size) - 6px);
+  color: white;
+  opacity: 0;
+  transition: opacity .16s;
+}
+
+.stage[data-open="true"] .marker svg { transform: rotate(180deg); }
+
+@keyframes ripple {
+  0% { opacity: 0; transform: scale(.45); }
+  6% { opacity: .8; }
+  64%, 100% { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes vibrate {
+  0%, 19%, 100% { transform: none; }
+  3% { transform: translateX(-1.75px) scale(1.1); }
+  6% { transform: translateX(1.75px) scale(1.1); }
+  9% { transform: translateX(-1.5px) scale(1.06); }
+  12% { transform: translateX(1.25px) scale(1.05); }
+  15% { transform: translateX(-.75px); }
+}
+
+.hint {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  color: white;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  padding: 7px 12px;
+  background: #102723ed;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s, transform .16s;
+}
+
+.handle:focus-visible { outline: 3px solid #075441; outline-offset: -5px; }
+.handle:focus-visible .hint { opacity: 1; transform: translate(-50%, 0); }
+.handle:focus-visible .marker { animation: none; background: #075441; transform: scale(1.4); }
+.handle:focus-visible .marker svg { opacity: 1; }
+
+@media (hover: hover) {
+  .handle:hover .hint { opacity: 1; transform: translate(-50%, 0); }
+  .handle:hover .marker { animation: none; background: #075441; transform: scale(1.4); }
+  .handle:hover .marker svg { opacity: 1; }
+}
+
+.stage[data-dragging="true"] .door { cursor: grabbing; }
+.stage[data-dragging="true"] .hint { opacity: 0; }
+.stage[data-dragging="true"] .handle::before,
+.stage[data-dragging="true"] .handle::after,
+.stage[data-dragging="true"] .marker { animation: none; }
+
+@media (max-width: 959px) {
+  .stage { width: min(174%, 1170px); transform: translate(-69.5%, -50%); }
+  .handle { --size: clamp(12px, 3.2vw, 15px); }
+  .marker { border-width: 2px; }
+}
+
+@media (max-width: 680px) {
+  .stage[data-open="true"] .hint { margin-left: max(0px, 84px - 12vw); }
+}
+
+@media (min-width: 700px) and (max-width: 959px) {
+  .art { mask-image: linear-gradient(90deg, transparent 39%, black 42%, black 97%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::before, .handle::after, .marker { animation: none; }
+  .marker, .marker svg, .hint { transition: none; }
+}

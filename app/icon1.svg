@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img">
+  <title>Lück Mietservice 24 – Glücksklee</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #klee { fill: #94d6c3; }
+      #schluessel { fill: #ffffff; }
+    }
+  </style>
+  <path id="klee" fill="#386f60" d="M56.5 56.5C33 56.5 9 55 9 37A14 14 0 0 1 23 23A14 14 0 0 1 37 9C55 9 56.5 33 56.5 56.5Z
+    M56.5 63.5C33 63.5 9 65 9 83A14 14 0 0 0 23 97A14 14 0 0 0 37 111C55 111 56.5 87 56.5 63.5Z
+    M63.5 63.5C87 63.5 111 65 111 83A14 14 0 0 1 97 97A14 14 0 0 1 83 111C65 111 63.5 87 63.5 63.5Z"/>
+  <path id="schluessel" fill="#14392c" d="M63.5 56.5C63.5 45 64 34 67 25C73 12 86 6 99 10L84 25L86 34L95 36L110 21C114 34 108 47 95 53C86 56 75 56.5 63.5 56.5Z"/>
+</svg>

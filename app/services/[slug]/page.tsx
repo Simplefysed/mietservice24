@@ -1,159 +1,158 @@
-'use client'
-
-import { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Check, CheckCircle } from 'lucide-react'
-import Header from '@/components/Header'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import Footer from '@/components/Footer'
-import Calendar from '@/components/Calendar'
-import BookingForm from '@/components/BookingForm'
-import { getServiceBySlug } from '@/lib/services'
-import { CreateBookingData } from '@/lib/supabase'
+import Header from '@/components/Header'
+import JsonLd from '@/components/JsonLd'
+import MachineDrawings from '@/components/MachineDrawings'
+import MachineHeights from '@/components/MachineHeights'
+import ServiceBooking from '@/components/ServiceBooking'
+import { business } from '@/lib/business'
+import { pageMetadata, serviceSchema } from '@/lib/seo'
+import { getServicePage } from '@/lib/service-pages'
+import { getAllServices, getServiceBySlug } from '@/lib/services'
 
-export default function ServiceDetailPage() {
-  const params = useParams()
-  const router = useRouter()
-  const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(null)
-  const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(null)
-  const [showSuccessMessage, setShowSuccessMessage] = useState(false)
+type Props = { params: { slug: string } }
 
-  const service = getServiceBySlug(params.slug as string)
+// The services in lib/services.ts are the only ones; every other address answers with 404.
+export const dynamicParams = false
 
-  if (!service) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-secondary-900 mb-4">Service nicht gefunden</h1>
-          <button 
-            onClick={() => router.back()}
-            className="btn-primary inline-flex items-center"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Zurück
-          </button>
-        </div>
-      </div>
-    )
-  }
+export function generateStaticParams() {
+  return getAllServices().map(({ slug }) => ({ slug }))
+}
 
-  const handleDateRangeSelect = (startDate: Date | null, endDate: Date | null) => {
-    setSelectedStartDate(startDate)
-    setSelectedEndDate(endDate)
-    setShowSuccessMessage(false) // Reset success message when dates change
-  }
+export function generateMetadata({ params }: Props): Metadata {
+  const { title, description } = getServicePage(params.slug)
+  return pageMetadata({ title, description, path: `/services/${params.slug}` })
+}
 
-  const handleBookingSubmit = async (bookingData: CreateBookingData) => {
-    const response = await fetch('/api/bookings', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(bookingData),
-    })
+const container = 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'
+const headline = 'text-2xl lg:text-3xl font-bold tracking-tight text-primary-900'
 
-    if (!response.ok) {
-      throw new Error('Failed to create booking')
-    }
+export default function ServiceDetailPage({ params }: Props) {
+  const service = getServiceBySlug(params.slug)
+  if (!service) notFound()
 
-    const result = await response.json()
-    return result
-  }
-
-  const handleBookingSuccess = () => {
-    setShowSuccessMessage(true)
-    setSelectedStartDate(null)
-    setSelectedEndDate(null)
-    // Scroll to success message
-    setTimeout(() => {
-      document.getElementById('success-message')?.scrollIntoView({ 
-        behavior: 'smooth' 
-      })
-    }, 100)
-  }
+  const page = getServicePage(service.slug)
+  const otherServices = getAllServices().filter(({ slug }) => slug !== service.slug)
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
+      <JsonLd data={serviceSchema(service, page)} />
       <Header />
-      
-      <main className="pt-24 pb-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Back Button */}
-          <button 
-            onClick={() => router.back()}
-            className="mb-8 inline-flex items-center text-primary-600 hover:text-primary-700 transition-colors"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Zurück zu allen Services
-          </button>
 
-          {/* Service Header */}
-          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <div className="flex items-start space-x-6">
-              <div className="w-16 h-16 bg-primary-100 rounded-lg flex items-center justify-center">
-                <service.icon className="h-8 w-8 text-primary-600" />
+      <main className="pt-24 min-[960px]:pt-[116px] text-secondary-600">
+        <section className={`${container} pt-5 pb-12 lg:pb-16`}>
+          <Breadcrumbs
+            crumbs={[
+              { name: 'Start', path: '/' },
+              { name: 'Mietgeräte', path: '/services' },
+              { name: service.title, path: `/services/${service.slug}` },
+            ]}
+          />
+          <div className="mt-6 lg:mt-8 grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            <div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-primary-900 [text-wrap:balance]">
+                {page.heading}
+              </h1>
+              <p className="mt-5 text-lg leading-relaxed">{page.intro}</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <a href="#termin" className="px-6 py-3.5 bg-[#086c56] hover:bg-[#064d3e] rounded-[10px] text-white font-semibold transition-colors">
+                  Termin wählen
+                </a>
+                <p>
+                  {service.priceRange}:{' '}
+                  <a href={business.phoneHref} className="font-semibold text-primary-900 whitespace-nowrap hover:underline">
+                    {business.phone}
+                  </a>
+                </p>
               </div>
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold text-secondary-900 mb-4">{service.title}</h1>
-                <p className="text-lg text-secondary-600 mb-6">{service.description}</p>
-                
-                {/* Features */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {service.features.map((feature, index) => (
-                    <div key={index} className="flex items-center space-x-2">
-                      <Check className="h-4 w-4 text-green-500" />
-                      <span className="text-secondary-700">{feature}</span>
+            </div>
+            <div className="h-60 sm:h-80 px-6 bg-primary-100 rounded-2xl flex items-end justify-center gap-4 overflow-hidden">
+              <MachineDrawings
+                loading="eager"
+                machines={service.machines}
+                className={service.machines.length > 1 ? 'w-60' : 'w-64 sm:w-80'}
+              />
+            </div>
+          </div>
+        </section>
+
+        {page.overview && (
+          <>
+            <div className={container}><hr className="border-secondary-100" /></div>
+            <section className={`${container} py-12 lg:py-16`}>
+              <h2 className={headline}>{page.overview.heading}</h2>
+              {page.overview.machines.length > 1 ? (
+                <MachineHeights machines={page.overview.machines} />
+              ) : (
+                <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-6">
+                  {page.overview.machines[0].specs.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-sm text-secondary-500">{label}</dt>
+                      <dd className="mt-1 text-xl font-semibold text-primary-900">{value}</dd>
                     </div>
                   ))}
-                </div>
-              </div>
-            </div>
+                </dl>
+              )}
+            </section>
+          </>
+        )}
+
+        <section id="termin" className="bg-secondary-50 py-12 lg:py-16">
+          <div className={container}>
+            <h2 className={headline}>Termin wählen und anfragen</h2>
+            <p className="mt-3 mb-8 max-w-2xl leading-relaxed">
+              Tippen Sie im Kalender auf den ersten und den letzten Miettag. Monty Lück prüft Ihre Anfrage und meldet
+              sich bei Ihnen. Bis 24 Stunden vor Mietbeginn stornieren Sie kostenlos.{' '}
+              <Link href="/services#ablauf" className="text-primary-700 underline underline-offset-2 hover:no-underline">
+                So läuft die Miete ab
+              </Link>
+            </p>
+            <ServiceBooking serviceId={service.slug} serviceName={service.title} />
           </div>
+        </section>
 
-          {/* Success Message */}
-          {showSuccessMessage && (
-            <div id="success-message" className="mb-8 bg-green-50 border border-green-200 rounded-xl p-6">
-              <div className="flex items-center">
-                <CheckCircle className="h-8 w-8 text-green-600 mr-4" />
-                <div>
-                  <h3 className="text-lg font-semibold text-green-900 mb-2">
-                    Buchungsanfrage erfolgreich gesendet!
-                  </h3>
-                  <p className="text-green-700">
-                    Vielen Dank für Ihre Anfrage. Monty Lück wird sich schnellstmöglich bei Ihnen melden 
-                    und Ihre Buchung bestätigen oder weitere Details mit Ihnen besprechen.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+        <section className={`${container} py-12 lg:py-16`}>
+          <h2 className={headline}>{page.uses.heading}</h2>
+          <ul className="mt-8 grid md:grid-cols-3 gap-8 lg:gap-12">
+            {page.uses.topics.map(({ title, text, link }) => (
+              <li key={title}>
+                <h3 className="text-lg font-semibold text-primary-900">{title}</h3>
+                <p className="mt-1 leading-relaxed">
+                  {text}{' '}
+                  {link && (
+                    <Link href={link.href} className="text-primary-700 underline underline-offset-2 hover:no-underline">
+                      {link.label}
+                    </Link>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          {/* Booking System */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Calendar */}
-            <div>
-              <Calendar
-                serviceId={params.slug as string}
-                onDateRangeSelect={handleDateRangeSelect}
-                minDate={new Date()}
-              />
-            </div>
-
-            {/* Booking Form */}
-            <div>
-              <BookingForm
-                serviceId={params.slug as string}
-                serviceName={service.title}
-                selectedStartDate={selectedStartDate}
-                selectedEndDate={selectedEndDate}
-                onSubmit={handleBookingSubmit}
-                onSuccess={handleBookingSuccess}
-              />
-            </div>
+        <section className="bg-secondary-50 py-12 lg:py-16">
+          <div className={container}>
+            <h2 className={headline}>Weitere Mietgeräte</h2>
+            <ul className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+              {otherServices.map(({ slug, machines, rentLabel }) => (
+                <li key={slug}>
+                  <Link href={`/services/${slug}`} className="block font-semibold text-primary-900 hover:underline">
+                    <span className="h-32 sm:h-40 mb-3 px-3 bg-primary-100 rounded-xl flex items-end justify-center gap-2">
+                      <MachineDrawings machines={machines.slice(-1)} className="w-36 sm:w-44" />
+                    </span>
+                    {rentLabel}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+        </section>
       </main>
 
       <Footer />
-    </div>
+    </>
   )
 }

@@ -1,5 +1,13 @@
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { pageMetadata } from '@/lib/seo'
+
+export const metadata = pageMetadata({
+  title: 'Impressum | Lück Mietservice 24',
+  description:
+    'Impressum von Lück Mietservice 24, Berliner Allee 63 in 14547 Beelitz, OT Fichtenwalde: Anbieter, Kontakt und rechtliche Angaben.',
+  path: '/impressum',
+})
 
 export default function Impressum() {
   return (
@@ -7,7 +15,7 @@ export default function Impressum() {
       <Header />
       <main className="min-h-screen bg-gray-50 pt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <h1 className="text-3xl font-bold text-gray-900 mb-8">Impressum</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-8">Impressum</h1>
           
           <div className="bg-white rounded-lg shadow-md p-8 space-y-6">
             <section>
